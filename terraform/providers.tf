@@ -11,7 +11,7 @@ terraform {
     storage_account_name = "sttfstateubj2026"
     container_name       = "tfstate"
     key                  = "ragchatbot.tfstate"
-    use_azurerd_auth     = true
+    use_azuread_auth     = true
 
   }
 }
