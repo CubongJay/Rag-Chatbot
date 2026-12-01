@@ -57,36 +57,6 @@ To redeploy the infrastructure from scratch, simply recreate the Azure resources
 
 Clean Architecture — dependencies point inward:
 
-```mermaid
-flowchart TD
-    subgraph API ["API Layer - FastAPI"]
-        direction LR
-        A1["endpoints"] --> A2["handlers"] --> A3["use cases"]
-    end
-
-    subgraph UC ["Use Case Layer"]
-        direction LR
-        U1["UploadDocumentUseCase"]
-        U2["ProcessDocumentUseCase - background"]
-        U3["GenerateAIResponseUseCase"]
-    end
-
-    subgraph Domain ["Domain Layer"]
-        direction LR
-        D1["Entities: Document, DocumentChunk"]
-        D2["Interfaces: DocumentRepository, LLMService"]
-    end
-
-    subgraph Infra ["Infrastructure Layer"]
-        direction LR
-        I1["SQLAlchemy repos"]
-        I2["Azure LLM service"]
-        I3["pgvector"]
-    end
-
-    API --> UC --> Domain --> Infra
-```
-
 ## Architecture
 
 Clean Architecture — dependencies point inward:
