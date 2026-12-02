@@ -1,7 +1,7 @@
 from typing import List
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities.document import DocumentChunk
@@ -62,14 +62,69 @@ class DbDocumentChunkRepository(DocumentChunkRepository):
         return [self._to_domain_entity(c) for c in db_chunks]
 
     async def retrieve_similar_chunks(
-        self, session_id: UUID, query_embedding: List[float], k: int = 5
+        self,
+        session_id: UUID,
+        query_embedding: List[float],
+        query_text: str,
+        k: int = 5,
     ) -> List[DocumentChunk]:
+        # stmt = (
+        #     select(DocumentChunkModel)
+        #     .where(DocumentChunkModel.session_id == session_id)
+        #     .order_by(
+        #         DocumentChunkModel.embedding.l2_distance(query_embedding)
+        #     )
+        #     .limit(k)
+        # )
+
+        dense = (
+            select(
+                DocumentChunkModel.id.label("id"),
+                func.row_number()
+                .over(
+                    order_by=DocumentChunkModel.embedding.l2_distance(
+                        query_embedding
+                    )
+                )
+                .label("dense_rank"),
+            )
+            .where(DocumentChunkModel.session_id == session_id)
+            .limit(k * 3)
+            .cte("dense")
+        )
+        ts_query = func.websearch_to_tsquery("english", query_text)
+        sparse = (
+            select(
+                DocumentChunkModel.id.label("id"),
+                func.row_number()
+                .over(
+                    order_by=func.ts_rank_cd(
+                        DocumentChunkModel.search_vector, ts_query
+                    ).desc()
+                )
+                .label("sparse_rank"),
+            )
+            .where(
+                DocumentChunkModel.session_id == session_id,
+                DocumentChunkModel.search_vector.op("@@")(ts_query),
+            )
+            .limit(k * 3)
+            .cte("sparse")
+        )
+        rrf_score = func.coalesce(
+            1.0 / (60 + dense.c.dense_rank), 0.0
+        ) + func.coalesce(1.0 / (60 + sparse.c.sparse_rank), 0.0)
         stmt = (
             select(DocumentChunkModel)
-            .where(DocumentChunkModel.session_id == session_id)
-            .order_by(
-                DocumentChunkModel.embedding.l2_distance(query_embedding)
+            .select_from(
+                dense.outerjoin(sparse, dense.c.id == sparse.c.id, full=True)
             )
+            .join(
+                DocumentChunkModel,
+                DocumentChunkModel.id
+                == func.coalesce(dense.c.id, sparse.c.id),
+            )
+            .order_by(rrf_score.desc())
             .limit(k)
         )
         result = await self.db_session.execute(stmt)

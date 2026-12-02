@@ -6,15 +6,17 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     Boolean,
     Column,
+    Computed,
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
     func,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
 from sqlalchemy.orm import relationship
 
 from app.config.database import get_base
@@ -92,6 +94,13 @@ class Document(Base):
 
 class DocumentChunk(Base):
     __tablename__ = "document_chunks"
+    __table_args__ = (
+        Index(
+            "idx_document_chunks_search_vector",
+            "search_vector",
+            postgresql_using="gin",
+        ),
+    )
 
     id = Column(UUID(as_uuid=True), default=uuid.uuid4, primary_key=True)
     document_id = Column(
@@ -106,3 +115,9 @@ class DocumentChunk(Base):
     embedding = Column(Vector(1536))
     chunk_index = Column(Integer, nullable=False)
     document = relationship("Document", back_populates="chunks")
+    search_vector = Column(
+        TSVECTOR,
+        Computed(
+            "to_tsvector('english', coalesce(content, ''))", persisted=True
+        ),
+    )
