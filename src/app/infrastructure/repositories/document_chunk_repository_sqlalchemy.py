@@ -68,14 +68,6 @@ class DbDocumentChunkRepository(DocumentChunkRepository):
         query_text: str,
         k: int = 5,
     ) -> List[DocumentChunk]:
-        # stmt = (
-        #     select(DocumentChunkModel)
-        #     .where(DocumentChunkModel.session_id == session_id)
-        #     .order_by(
-        #         DocumentChunkModel.embedding.l2_distance(query_embedding)
-        #     )
-        #     .limit(k)
-        # )
 
         dense = (
             select(
