@@ -96,6 +96,7 @@ class GenerateAIResponseUseCase:
                         await self.document_repo.retrieve_similar_chunks(
                             session_id=session_id,
                             query_embedding=embedded_message,
+                            query_text=user_message_content,
                             k=3,
                         )
                     )

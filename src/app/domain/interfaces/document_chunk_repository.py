@@ -33,6 +33,10 @@ class DocumentChunkRepository(ABC):
 
     @abstractmethod
     async def retrieve_similar_chunks(
-        self, session_id: UUID, query_embedding: List[float], k: int = 5
+        self,
+        session_id: UUID,
+        query_embedding: List[float],
+        query_text: str,
+        k: int = 5,
     ) -> List[DocumentChunk]:
         pass
