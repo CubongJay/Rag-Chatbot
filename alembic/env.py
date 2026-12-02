@@ -4,7 +4,8 @@ from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 
 from alembic import context
-from src.app.infrastructure.db import models
+from app.infrastructure.db import models
+from app.config.settings import get_settings
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -25,15 +26,18 @@ target_metadata = models.Base.metadata
 # can be acquired:
 # my_important_option = config.get_main_option("my_important_option")
 # ... etc.
-
-if os.getenv("DATABASE_URL"):
+settings = get_settings()
+if settings:
     # Convert async database URL to sync for Alembic (without modifying env)
-    database_url = os.getenv("DATABASE_URL")
+    database_url = settings.database_url
     if "postgresql+asyncpg://" in database_url:
-        database_url = database_url.replace("postgresql+asyncpg://", "postgresql+psycopg2://")
+        database_url = database_url.replace(
+            "postgresql+asyncpg://", "postgresql+psycopg2://"
+        )
     elif "sqlite+aiosqlite://" in database_url:
         database_url = database_url.replace("sqlite+aiosqlite://", "sqlite://")
-    config.set_main_option("sqlalchemy.url", database_url)
+config.set_main_option("sqlalchemy.url", database_url)
+
 
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode.
@@ -73,7 +77,9 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        context.configure(
+            connection=connection, target_metadata=target_metadata
+        )
 
         with context.begin_transaction():
             context.run_migrations()

@@ -6,11 +6,11 @@ Create Date: 2026-09-24 00:05:37.586266
 
 """
 from typing import Sequence, Union
+
+import sqlalchemy as sa
 from pgvector.sqlalchemy import Vector
 
 from alembic import op
-import sqlalchemy as sa
-
 
 # revision identifiers, used by Alembic.
 revision: str = '71ff8924e256'
