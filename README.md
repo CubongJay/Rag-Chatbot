@@ -150,7 +150,6 @@ Response:
 ```json
 {
   "document_id": "...",
-  "file_path": "uploads/...",
   "status": "pending"
 }
 ```

@@ -68,9 +68,6 @@ async def process_document_task(
                 embeddings=embeddings,
             )
 
-            if os.path.exists(file_path):
-                os.remove(file_path)
-
             await repo.update_status(
                 document_id,
                 DocumentStatus.SUCCESS,
@@ -84,3 +81,6 @@ async def process_document_task(
                 error_message=str(e),
             )
             raise
+        finally:
+            if os.path.exists(file_path):
+                os.remove(file_path)
