@@ -26,16 +26,16 @@ target_metadata = models.Base.metadata
 # can be acquired:
 # my_important_option = config.get_main_option("my_important_option")
 # ... etc.
-settings = get_settings()
-if settings:
-    # Convert async database URL to sync for Alembic (without modifying env)
-    database_url = settings.database_url
-    if "postgresql+asyncpg://" in database_url:
-        database_url = database_url.replace(
-            "postgresql+asyncpg://", "postgresql+psycopg2://"
-        )
-    elif "sqlite+aiosqlite://" in database_url:
-        database_url = database_url.replace("sqlite+aiosqlite://", "sqlite://")
+# Prefer the raw env var so migrations only need DATABASE_URL (e.g. in CI);
+# fall back to app settings, which also reads .env for local runs.
+database_url = os.environ.get("DATABASE_URL") or get_settings().database_url
+# Convert async database URL to sync for Alembic (without modifying env)
+if "postgresql+asyncpg://" in database_url:
+    database_url = database_url.replace(
+        "postgresql+asyncpg://", "postgresql+psycopg2://"
+    )
+elif "sqlite+aiosqlite://" in database_url:
+    database_url = database_url.replace("sqlite+aiosqlite://", "sqlite://")
 config.set_main_option("sqlalchemy.url", database_url)
 
 

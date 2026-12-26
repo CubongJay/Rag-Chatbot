@@ -26,7 +26,8 @@ Every push to the `master` branch triggers an automated pipeline that:
 2. Runs the `pytest` suite.
 3. Authenticates to Azure securely using **OIDC (OpenID Connect)** — no long-lived passwords are stored in GitHub.
 4. Builds the Docker image and pushes it to ACR.
-5. Deploys the new revision to Azure Container Apps.
+5. Runs `alembic upgrade head` as a separate step (needs a `DATABASE_URL` secret).
+6. Deploys the new revision to Azure Container Apps.
 
 To redeploy the infrastructure from scratch, simply recreate the Azure resources, attach the OIDC federated credential, and push to `master`.
 
