@@ -28,13 +28,10 @@ class UploadDocumentUseCase:
         os.makedirs(UPLOAD_DIR, exist_ok=True)
 
         document_id = uuid.uuid4()
-        safe_name = f"{document_id}_{file_name}"
-        file_path = os.path.join(UPLOAD_DIR, safe_name)
+        ext = os.path.splitext(file_name)[1].lower()
+        file_path = os.path.join(UPLOAD_DIR, f"{document_id}{ext}")
 
-        with open(
-            file_path,
-            "wb",
-        ) as f:
+        with open(file_path, "wb") as f:
             f.write(file_content)
 
         document = DocumentRecord(
@@ -47,7 +44,11 @@ class UploadDocumentUseCase:
             error_message=None,
         )
 
-        saved = await self.document_repo.save(document)
+        try:
+            saved = await self.document_repo.save(document)
+        except Exception:
+            os.remove(file_path)
+            raise
 
         return UploadDocumentResponse(
             document_id=saved.id,

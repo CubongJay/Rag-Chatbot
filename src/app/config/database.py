@@ -1,4 +1,7 @@
+from functools import lru_cache
+
 from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
@@ -10,22 +13,21 @@ from app.config.settings import get_settings
 Base = declarative_base()
 
 
-def get_database_engine():
-    """Create database engine with settings."""
-    settings = get_settings()
-
-    engine = create_async_engine(
-        settings.database_url,
+@lru_cache
+def get_database_engine() -> AsyncEngine:
+    """Return the process-wide database engine (one connection pool)."""
+    return create_async_engine(
+        get_settings().database_url,
         echo=False,
+        pool_pre_ping=True,
     )
-    return engine
 
 
-def get_async_database_session():
-    """Create async database session factory."""
-    engine = get_database_engine()
+@lru_cache
+def get_async_database_session() -> async_sessionmaker[AsyncSession]:
+    """Return the process-wide async session factory."""
     return async_sessionmaker(
-        engine, class_=AsyncSession, expire_on_commit=False
+        get_database_engine(), class_=AsyncSession, expire_on_commit=False
     )
 
 

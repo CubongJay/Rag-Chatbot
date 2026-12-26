@@ -50,6 +50,9 @@ class Settings(BaseSettings):
         default=60, json_schema_extra={"env": "RATE_LIMIT_WINDOW"}
     )
 
+    max_pdf_upload_mb: int = 10
+    max_txt_upload_mb: int = 2
+
     openai_api_key: Optional[str] = Field(
         default=None, json_schema_extra={"env": "OPENAI_API_KEY"}
     )

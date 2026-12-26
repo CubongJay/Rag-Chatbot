@@ -1,7 +1,7 @@
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Query, status
 
 from app.api.dependencies.session.handlers import (
     CreateSessionHandler,
@@ -16,7 +16,6 @@ from app.schemas.session.responses import (
     SessionCreateResponse,
     SessionResponse,
 )
-from app.security.auth import verify_api_key
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
@@ -29,7 +28,6 @@ router = APIRouter(prefix="/sessions", tags=["sessions"])
 async def create_session(
     session_in: SessionCreate,
     create_handler: CreateSessionHandler,
-    api_key: str = Depends(verify_api_key),
 ):
 
     return await create_handler(
@@ -46,7 +44,6 @@ async def get_sessions(
     is_favorite: Optional[bool] = Query(
         None, description="Filter by favorite status"
     ),
-    api_key: str = Depends(verify_api_key),
 ):
     return await sessions_handler(
         page=page, size=size, is_favorite=is_favorite
@@ -57,7 +54,6 @@ async def get_sessions(
 async def get_session(
     session_id: UUID,
     get_session_handler: GetSessionHandler,
-    api_key: str = Depends(verify_api_key),
 ):
 
     return await get_session_handler(session_id)
@@ -68,7 +64,6 @@ async def update_session(
     session_id: UUID,
     session_update: SessionUpdate,
     update_session_handler: UpdateSessionHandler,
-    api_key: str = Depends(verify_api_key),
 ):
     return await update_session_handler(session_id, session_update)
 
@@ -77,7 +72,6 @@ async def update_session(
 async def delete_session(
     session_id: UUID,
     delete_session_handler: DeleteSessionHandler,
-    api_key: str = Depends(verify_api_key),
 ):
     await delete_session_handler(session_id)
     return None
