@@ -41,7 +41,7 @@ async def upload_document_handler(
             session_id=session_id,
         )
 
-        return result
+        return {"document_id": result.document_id, "status": result.status}
 
     return handler
 

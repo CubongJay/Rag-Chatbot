@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
@@ -8,6 +8,7 @@ from app.domain.entities.document import DocumentChunk
 from app.domain.interfaces.document_chunk_repository import (
     DocumentChunkRepository,
 )
+from app.infrastructure.db.models import Document as DocumentModel
 from app.infrastructure.db.models import DocumentChunk as DocumentChunkModel
 
 
@@ -34,6 +35,7 @@ class DbDocumentChunkRepository(DocumentChunkRepository):
                 content=chunk.content,
                 embedding=embedding,
                 chunk_index=chunk.metadata.get("chunk_index", i),
+                page_number=chunk.metadata.get("page_number"),
             )
             for i, (chunk, embedding) in enumerate(zip(chunks, embeddings))
         ]
@@ -107,7 +109,7 @@ class DbDocumentChunkRepository(DocumentChunkRepository):
             1.0 / (60 + dense.c.dense_rank), 0.0
         ) + func.coalesce(1.0 / (60 + sparse.c.sparse_rank), 0.0)
         stmt = (
-            select(DocumentChunkModel)
+            select(DocumentChunkModel, DocumentModel.file_name)
             .select_from(
                 dense.outerjoin(sparse, dense.c.id == sparse.c.id, full=True)
             )
@@ -116,18 +118,29 @@ class DbDocumentChunkRepository(DocumentChunkRepository):
                 DocumentChunkModel.id
                 == func.coalesce(dense.c.id, sparse.c.id),
             )
+            .join(
+                DocumentModel,
+                DocumentModel.id == DocumentChunkModel.document_id,
+            )
             .order_by(rrf_score.desc())
             .limit(k)
         )
         result = await self.db_session.execute(stmt)
-        return [self._to_domain_entity(c) for c in result.scalars().all()]
+        return [
+            self._to_domain_entity(chunk, file_name)
+            for chunk, file_name in result.all()
+        ]
 
-    def _to_domain_entity(self, db_chunk: DocumentChunkModel) -> DocumentChunk:
+    def _to_domain_entity(
+        self, db_chunk: DocumentChunkModel, file_name: Optional[str] = None
+    ) -> DocumentChunk:
         return DocumentChunk(
             content=db_chunk.content,
             metadata={
                 "document_id": str(db_chunk.document_id),
                 "session_id": str(db_chunk.session_id),
                 "chunk_index": db_chunk.chunk_index,
+                "page_number": db_chunk.page_number,
+                "file_name": file_name,
             },
         )

@@ -5,6 +5,11 @@ from langfuse import get_client
 from langfuse.langchain import CallbackHandler
 
 from app.config.settings import get_settings
+from app.domain.citations import (
+    build_context,
+    parse_citation_indices,
+    select_citations,
+)
 from app.domain.entities.message import Message, MessageType
 from app.domain.interfaces.document_chunk_repository import (
     DocumentChunkRepository,
@@ -97,31 +102,58 @@ class GenerateAIResponseUseCase:
                             session_id=session_id,
                             query_embedding=embedded_message,
                             query_text=user_message_content,
-                            k=3,
+                            k=settings.retrieval_top_k,
                         )
                     )
                     retrieved_span.update(
-                        output=[c.content for c in retrieved_docs],
+                        output=[
+                            {
+                                "content": c.content,
+                                "file_name": c.metadata.get("file_name"),
+                                "page": c.metadata.get("page_number"),
+                                "chunk_index": c.metadata.get("chunk_index"),
+                            }
+                            for c in retrieved_docs
+                        ],
                         metadata={"chunks_found": len(retrieved_docs)},
                     )
 
-                combined_context = "\n\n".join(
-                    c.content for c in retrieved_docs
-                )
                 ai_response_content = await self.llm_service.generate_response(
                     user_message_content,
                     conversation_history,
-                    context=combined_context,
+                    context=build_context(retrieved_docs),
                 )
+                with self.langfuse.start_as_current_observation(
+                    name="select_citations",
+                    input=ai_response_content,
+                    as_type="span",
+                ) as citation_span:
+                    citations = select_citations(
+                        ai_response_content, retrieved_docs
+                    )
+                    markers = parse_citation_indices(
+                        ai_response_content, len(retrieved_docs)
+                    )
+                    citation_span.update(
+                        output=citations,
+                        metadata={
+                            "retrieved_count": len(retrieved_docs),
+                            "cited_count": len(citations),
+                            "markers_found": markers,
+                            "used_fallback": bool(citations) and not markers,
+                        },
+                    )
             else:
                 ai_response_content = await self.llm_service.generate_response(
                     user_message_content, conversation_history
                 )
+                citations = []
 
             ai_message = Message(session_id=session_id)
             ai_message.set_sender("assistant")
             ai_message.set_content(ai_response_content)
             ai_message.set_message_type(MessageType.ASSISTANT)
+            ai_message.citations = citations
 
         except Exception as e:
             logger.error(f"Failed to generate AI response: {e}", exc_info=True)

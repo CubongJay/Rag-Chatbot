@@ -1,4 +1,6 @@
+import asyncio
 import os
+from typing import List
 from uuid import UUID
 
 from app.config.database import get_async_database_session
@@ -10,7 +12,24 @@ from app.infrastructure.repositories.document_chunk_repository_sqlalchemy import
 from app.infrastructure.repositories.document_repository_sqlalchemy import (
     DbDocumentRepository,
 )
-from app.infrastructure.utils import text_splitter
+from app.infrastructure.utils.pdf_extractor import extract_pages
+from app.infrastructure.utils.text_splitter import split_pages_into_chunks
+
+
+def build_chunks(
+    file_path: str, document_id: UUID, session_id: UUID
+) -> List[DocumentChunk]:
+    """Extract pages and split them into chunks (CPU-bound, run in a thread)."""
+    pieces = split_pages_into_chunks(
+        extract_pages(file_path),
+        metadata={
+            "document_id": str(document_id),
+            "session_id": str(session_id),
+        },
+    )
+    return [
+        DocumentChunk(content=p.content, metadata=p.metadata) for p in pieces
+    ]
 
 
 async def process_document_task(
@@ -29,33 +48,14 @@ async def process_document_task(
 
             await repo.update_status(document_id, DocumentStatus.PROCESSING)
 
-            file_ext = os.path.splitext(file_path)[1].lower()
-            if file_ext == ".pdf":
-                import pypdf
-
-                reader = pypdf.PdfReader(file_path)
-                raw_text = "".join(
-                    page.extract_text() or "" for page in reader.pages
+            chunk_entities = await asyncio.to_thread(
+                build_chunks, file_path, document_id, session_id
+            )
+            if not chunk_entities:
+                raise ValueError(
+                    "No extractable text found (is this a scanned PDF?)"
                 )
-            else:
-                with open(file_path, "r", encoding="utf-8") as f:
-                    raw_text = f.read()
-
-            chunks = text_splitter.split_text_into_documents(raw_text)
-            if not chunks:
-                raise ValueError("No text extracted from file")
-
-            chunk_entities = [
-                DocumentChunk(
-                    content=c.content,
-                    metadata={
-                        "document_id": str(document_id),
-                        "session_id": str(session_id),
-                        "chunk_index": i,
-                    },
-                )
-                for i, c in enumerate(chunks)
-            ]
+            chunks = chunk_entities
 
             embeddings = await llm.embed_documents(
                 [c.content for c in chunk_entities]
@@ -67,9 +67,6 @@ async def process_document_task(
                 chunks=chunk_entities,
                 embeddings=embeddings,
             )
-
-            if os.path.exists(file_path):
-                os.remove(file_path)
 
             await repo.update_status(
                 document_id,
@@ -84,3 +81,6 @@ async def process_document_task(
                 error_message=str(e),
             )
             raise
+        finally:
+            if os.path.exists(file_path):
+                os.remove(file_path)

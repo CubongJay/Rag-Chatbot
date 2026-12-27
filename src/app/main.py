@@ -1,19 +1,31 @@
-from fastapi import FastAPI, status
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.v1 import context, messages, sessions
+from app.config.database import get_database_engine
 from app.config.logger import get_logger
 from app.config.settings import get_settings
 from app.middleware.error_handler import global_exception_handler
 from app.middleware.rate_limiter import RateLimiter
+from app.security.auth import verify_api_key
 
 settings = get_settings()
 
 app_logger = get_logger("RAG-Chatbot")
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    yield
+    await get_database_engine().dispose()
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title=settings.app_name,
     debug=settings.debug,
     version="1.0.0",
@@ -57,9 +69,10 @@ app.add_exception_handler(Exception, global_exception_handler)
 app.add_exception_handler(RequestValidationError, global_exception_handler)
 app.add_exception_handler(SQLAlchemyError, global_exception_handler)
 
-app.include_router(messages.router)
-app.include_router(sessions.router)
-app.include_router(context.router)
+protected = [Depends(verify_api_key)]
+app.include_router(messages.router, dependencies=protected)
+app.include_router(sessions.router, dependencies=protected)
+app.include_router(context.router, dependencies=protected)
 
 
 @app.get("/healthcheck")

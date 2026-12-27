@@ -974,6 +974,18 @@ wheels = [
 ]
 
 [[package]]
+name = "langchain-text-splitters"
+version = "1.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "langchain-core" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/90/52/bf954839dd1ed651caaca7bd3f8e855d9cf86adf9e9a3b3d5805c6e1298d/langchain_text_splitters-1.2.0.tar.gz", hash = "sha256:b1910bc42bc4b708411f0df009b7f1b6fdcc96e52f0847f6a5a5c70deec4b91f", size = 270318, upload-time = "2026-11-23T16:11:27.511Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/42/fa/fe89d3109248e51890bd7839ee24576728b4aed7deb61a9f7afe57d7f381/langchain_text_splitters-1.2.0-py3-none-any.whl", hash = "sha256:be4e5b288ee7cd5c20c47f540cb359732cb2c83980ce4bab34120f63d1e40f76", size = 38211, upload-time = "2026-11-23T16:11:26.483Z" },
+]
+
+[[package]]
 name = "langfuse"
 version = "4.15.4"
 source = { registry = "https://pypi.org/simple" }
@@ -1957,6 +1969,7 @@ dependencies = [
     { name = "langchain-azure-ai" },
     { name = "langchain-core" },
     { name = "langchain-openai" },
+    { name = "langchain-text-splitters" },
     { name = "langfuse" },
     { name = "openai" },
     { name = "pgvector" },
@@ -1967,6 +1980,7 @@ dependencies = [
     { name = "pytest-asyncio" },
     { name = "python-multipart" },
     { name = "sqlalchemy" },
+    { name = "tiktoken" },
     { name = "uvicorn" },
 ]
 
@@ -1998,6 +2012,7 @@ requires-dist = [
     { name = "langchain-azure-ai", specifier = ">=1.2.12" },
     { name = "langchain-core", specifier = ">=0.1.0" },
     { name = "langchain-openai", specifier = ">=0.0.5" },
+    { name = "langchain-text-splitters", specifier = ">=1.0" },
     { name = "langfuse", specifier = ">=4.15.4" },
     { name = "openai", specifier = ">=1.12.0" },
     { name = "pgvector", specifier = ">=0.5.0" },
@@ -2011,6 +2026,7 @@ requires-dist = [
     { name = "pytest-mock", marker = "extra == 'test'", specifier = ">=3.10.0" },
     { name = "python-multipart", specifier = ">=0.0.20" },
     { name = "sqlalchemy", specifier = ">=2.0.44" },
+    { name = "tiktoken", specifier = ">=0.12" },
     { name = "uvicorn", specifier = ">=0.38.0" },
 ]
 provides-extras = ["test"]

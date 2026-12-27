@@ -21,6 +21,10 @@ from .usecases import (
 )
 
 
+def _to_message_response(message) -> MessageResponse:
+    return MessageResponse.model_validate(message)
+
+
 async def create_message_handler(
     use_case: CreateMessageUseCase = Depends(create_message_usecase),
     ai_use_case: GenerateAIResponseUseCase = Depends(
@@ -47,26 +51,8 @@ async def create_message_handler(
                 detail="Failed to generate AI response message",
             )
         return MessagePairResponse(
-            user_message=MessageResponse(
-                id=user_message.id,
-                session_id=user_message.session_id,
-                sender=user_message.sender,
-                content=user_message.content,
-                message_type=user_message.message_type,
-                timestamp=user_message.timestamp,
-                created_at=user_message.created_at,
-                updated_at=user_message.updated_at,
-            ),
-            assistant_message=MessageResponse(
-                id=ai_message.id,
-                session_id=ai_message.session_id,
-                sender=ai_message.sender,
-                content=ai_message.content,
-                message_type=ai_message.message_type,
-                timestamp=ai_message.timestamp,
-                created_at=ai_message.created_at,
-                updated_at=ai_message.updated_at,
-            ),
+            user_message=_to_message_response(user_message),
+            assistant_message=_to_message_response(ai_message),
         )
 
     return handler
@@ -88,19 +74,7 @@ async def get_messages_handler(
         total_count = await use_case.execute_count_by_session_id(session_id)
         total_pages = (total_count + size - 1) // size
 
-        message_responses = [
-            MessageResponse(
-                id=msg.id,
-                session_id=msg.session_id,
-                sender=msg.sender,
-                content=msg.content,
-                message_type=msg.message_type,
-                timestamp=msg.timestamp,
-                created_at=msg.created_at,
-                updated_at=msg.updated_at,
-            )
-            for msg in messages
-        ]
+        message_responses = [_to_message_response(msg) for msg in messages]
         return PaginatedResponse(
             items=message_responses,
             pagination=PaginationMeta(
@@ -124,16 +98,7 @@ async def get_message_handler(
                 detail=f"Message with id {message_id} not found",
             )
 
-        return MessageResponse(
-            id=message.id,
-            session_id=message.session_id,
-            sender=message.sender,
-            content=message.content,
-            message_type=message.message_type,
-            timestamp=message.timestamp,
-            created_at=message.created_at,
-            updated_at=message.updated_at,
-        )
+        return _to_message_response(message)
 
     return handler
 
