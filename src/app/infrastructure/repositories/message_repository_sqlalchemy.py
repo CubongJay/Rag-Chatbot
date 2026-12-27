@@ -26,6 +26,7 @@ class DbMessageRepository(MessageRepository):
             content=encrypted_content,
             message_type=message.message_type.value,
             timestamp=message.timestamp,
+            citations=message.citations,
         )
 
         self.db_session.add(db_message)
@@ -104,6 +105,7 @@ class DbMessageRepository(MessageRepository):
             id=db_message.id,
             message_type=MessageType(db_message.message_type),
             timestamp=db_message.timestamp,
+            citations=db_message.citations,
             created_at=db_message.created_at,
             updated_at=db_message.updated_at,
         )

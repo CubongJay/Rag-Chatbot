@@ -16,7 +16,7 @@ from sqlalchemy import (
     Text,
     func,
 )
-from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import relationship
 
 from app.config.database import get_base
@@ -58,6 +58,7 @@ class Message(Base):
     sender = Column(String, default="user")
     content = Column(Text)
     message_type = Column(String, default="user")
+    citations = Column(JSONB, nullable=True)
     timestamp = Column(Integer)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(
