@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Optional
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings
 
 
@@ -69,6 +69,19 @@ class Settings(BaseSettings):
     azure_inference_credential: str = Field(
         ..., json_schema_extra={"env": "AZURE_INFERENCE_CREDENTIAL"}
     )
+
+    chunk_size_tokens: int = 400
+    chunk_overlap_tokens: int = 60
+    retrieval_top_k: int = 5
+
+    @model_validator(mode="after")
+    def _check_chunk_overlap(self):
+        if self.chunk_overlap_tokens >= self.chunk_size_tokens:
+            raise ValueError(
+                "CHUNK_OVERLAP_TOKENS must be smaller than CHUNK_SIZE_TOKENS"
+            )
+        return self
+
     model_config = {
         "env_file": ".env",
         "env_file_encoding": "utf-8",
