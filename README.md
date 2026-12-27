@@ -36,6 +36,7 @@ To redeploy the infrastructure from scratch, simply recreate the Azure resources
 - **Document ingestion**: Upload `.txt` and `.pdf` files
 - **Async processing**: Non-blocking uploads with background chunking + embedding
 - **Vector search**: Dense retrieval via pgvector (PostgreSQL extension)
+- **Citations**: Answers return the file and page they were based on
 - **Session isolation**: Chunks scoped per session — no cross-talk between chats
 - **RAG answers**: LLM responses grounded in retrieved document context
 - **Observability**: Full traces of retrieval + LLM calls via Langfuse
@@ -172,6 +173,31 @@ curl -X POST http://localhost:8000/sessions/<session_id>/messages/ \
   -H "Content-Type: application/json" \
   -d '{"content": "What is Jupiter'\''s Great Red Spot?", "sender": "user", "message_type": "user"}'
 ```
+
+The assistant message includes the sources its answer was based on. Sources
+are also returned when you fetch the message history, and are `[]` for
+messages without any (for example, small talk or "I don't know" answers).
+
+```json
+{
+  "assistant_message": {
+    "content": "It is a giant storm [1].",
+    "citations": [
+      {
+        "document_id": "...",
+        "file_name": "solar_system.pdf",
+        "page": 7,
+        "chunk_index": 12
+      }
+    ]
+  }
+}
+```
+
+`page` is `null` for `.txt` files. Documents are split into token-sized chunks
+(`CHUNK_SIZE_TOKENS`, `CHUNK_OVERLAP_TOKENS`) on paragraph and sentence
+boundaries, page by page, and the top `RETRIEVAL_TOP_K` chunks are used as
+context.
 
 ## Design Decisions
 

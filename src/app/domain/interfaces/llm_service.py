@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import List
+from typing import List, Optional
 
 
 class LLMService(ABC):
@@ -7,7 +7,10 @@ class LLMService(ABC):
 
     @abstractmethod
     async def generate_response(
-        self, message: str, conversation_history: list = None
+        self,
+        message: str,
+        conversation_history: list = None,
+        context: Optional[str] = None,
     ) -> str:
         """
         Generate a response from the LLM based on user input.
@@ -15,6 +18,7 @@ class LLMService(ABC):
         Args:
             message: The user's message
             conversation_history: Optional list of previous messages for context
+            context: Optional pre-formatted, numbered document context
 
         Returns:
             The generated response from the LLM

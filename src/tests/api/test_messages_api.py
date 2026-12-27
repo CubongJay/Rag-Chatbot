@@ -61,6 +61,7 @@ class TestMessagesAPISimple:
         mock_user_message.timestamp = int(datetime.now().timestamp())
         mock_user_message.created_at = datetime.now()
         mock_user_message.updated_at = datetime.now()
+        mock_user_message.citations = None
 
         mock_ai_message = Mock(spec=Message)
         mock_ai_message.id = uuid4()
@@ -71,6 +72,7 @@ class TestMessagesAPISimple:
         mock_ai_message.timestamp = int(datetime.now().timestamp())
         mock_ai_message.created_at = datetime.now()
         mock_ai_message.updated_at = datetime.now()
+        mock_ai_message.citations = None
 
         with (
             patch(
@@ -116,6 +118,7 @@ class TestMessagesAPISimple:
         mock_message.timestamp = int(datetime.now().timestamp())
         mock_message.created_at = datetime.now()
         mock_message.updated_at = datetime.now()
+        mock_message.citations = None
 
         with (
             patch(
@@ -156,6 +159,7 @@ class TestMessagesAPISimple:
         mock_message.timestamp = int(datetime.now().timestamp())
         mock_message.created_at = datetime.now()
         mock_message.updated_at = datetime.now()
+        mock_message.citations = None
 
         with patch(
             "app.usecases.get_message.GetMessageUseCase.execute_by_id",

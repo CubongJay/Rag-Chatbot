@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Optional
+from typing import Any, Dict, List, Optional
 from uuid import UUID, uuid4
 
 
@@ -23,6 +23,7 @@ class Message:
     id: Optional[UUID] = field(default=None)
     message_type: MessageType = field(default=MessageType.USER)
     timestamp: Optional[int] = field(default=None)
+    citations: Optional[List[Dict[str, Any]]] = field(default=None)
     created_at: Optional[datetime] = field(default=None)
     updated_at: Optional[datetime] = field(default=None)
 

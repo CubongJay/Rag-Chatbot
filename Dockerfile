@@ -28,6 +28,11 @@ RUN if [ "$ENVIRONMENT" = "production" ]; then \
         uv sync; \
     fi
 
+ENV TIKTOKEN_CACHE_DIR=/opt/tiktoken
+RUN mkdir -p "$TIKTOKEN_CACHE_DIR" \
+    && /app/.venv/bin/python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')" \
+    && chmod -R a+rX "$TIKTOKEN_CACHE_DIR"
+
 FROM python:3.13-slim AS runtime
 
 ENV PYTHONUNBUFFERED=1 \
@@ -39,6 +44,8 @@ RUN apt-get update && apt-get install -y libpq5 curl && rm -rf /var/lib/apt/list
 WORKDIR /app
 
 COPY --from=builder /app/.venv /app/.venv
+COPY --from=builder /opt/tiktoken /opt/tiktoken
+ENV TIKTOKEN_CACHE_DIR=/opt/tiktoken
 
 ENV PATH="/app/.venv/bin:$PATH"
 
