@@ -114,6 +114,7 @@ class DocumentChunk(Base):
     content = Column(Text, nullable=False)
     embedding = Column(Vector(1536))
     chunk_index = Column(Integer, nullable=False)
+    page_number = Column(Integer, nullable=True)
     document = relationship("Document", back_populates="chunks")
     search_vector = Column(
         TSVECTOR,
