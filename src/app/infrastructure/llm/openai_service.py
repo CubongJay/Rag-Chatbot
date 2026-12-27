@@ -6,6 +6,7 @@ from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from langfuse.langchain import CallbackHandler
 
 from app.config.settings import get_settings
+from app.domain.citations import REFUSAL_PHRASE
 from app.domain.interfaces.llm_service import LLMService
 from app.errors.errors import ExternalServiceError
 
@@ -83,8 +84,13 @@ class OpenAIService(LLMService):
                 messages.append(
                     SystemMessage(
                         content=(
-                            "Answer the user's question using ONLY the following context. "
-                            "If the answer is not in the context, say you don't know.\n\n"
+                            "Answer the user's question using ONLY the numbered "
+                            "context blocks below. Cite the blocks you use inline "
+                            "by number, like [1] or [2][3], and only cite blocks "
+                            "you actually used. The numbers refer only to the "
+                            "blocks below, not to earlier messages. If the answer "
+                            "is not in the context, reply exactly: "
+                            f"{REFUSAL_PHRASE} and cite nothing.\n\n"
                             f"Context:\n{context}"
                         )
                     )
