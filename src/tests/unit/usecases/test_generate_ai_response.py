@@ -76,12 +76,14 @@ async def test_numbered_context_is_sent_and_only_cited_sources_saved(
     context = llm.generate_response.call_args.kwargs["context"]
     assert "[1] (solar.pdf, p.1)\npassage 1" in context
     assert "[3] (solar.pdf, p.3)\npassage 3" in context
+    assert message.content == "Jupiter is huge [1]."
     assert message.citations == [
         {
             "document_id": "doc-2",
             "file_name": "solar.pdf",
             "page": 2,
             "chunk_index": 2,
+            "snippet": "passage 2",
         }
     ]
 
@@ -136,3 +138,16 @@ async def test_uncited_answer_is_traced_as_a_fallback(make_use_case):
     assert len(message.citations) == 2
     assert cited["metadata"]["markers_found"] == []
     assert cited["metadata"]["used_fallback"] is True
+
+
+async def test_markers_are_renumbered_in_the_saved_message(make_use_case):
+    use_case, _, _ = make_use_case(
+        "document",
+        "Jupiter is huge [3]. Saturn has rings [1].",
+        [_chunk(1), _chunk(2), _chunk(3)],
+    )
+
+    message = await use_case.execute(uuid4(), "Compare the planets")
+
+    assert message.content == "Jupiter is huge [1]. Saturn has rings [2]."
+    assert [c["document_id"] for c in message.citations] == ["doc-3", "doc-1"]

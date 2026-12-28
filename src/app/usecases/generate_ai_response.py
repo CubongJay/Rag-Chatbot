@@ -5,11 +5,7 @@ from langfuse import get_client
 from langfuse.langchain import CallbackHandler
 
 from app.config.settings import get_settings
-from app.domain.citations import (
-    build_context,
-    parse_citation_indices,
-    select_citations,
-)
+from app.domain.citations import build_context, resolve_citations
 from app.domain.entities.message import Message, MessageType
 from app.domain.interfaces.document_chunk_repository import (
     DocumentChunkRepository,
@@ -128,21 +124,21 @@ class GenerateAIResponseUseCase:
                     input=ai_response_content,
                     as_type="span",
                 ) as citation_span:
-                    citations = select_citations(
+                    resolved = resolve_citations(
                         ai_response_content, retrieved_docs
                     )
-                    markers = parse_citation_indices(
-                        ai_response_content, len(retrieved_docs)
-                    )
                     citation_span.update(
-                        output=citations,
+                        output=resolved.citations,
                         metadata={
                             "retrieved_count": len(retrieved_docs),
-                            "cited_count": len(citations),
-                            "markers_found": markers,
-                            "used_fallback": bool(citations) and not markers,
+                            "cited_count": len(resolved.citations),
+                            "markers_found": resolved.markers,
+                            "used_fallback": bool(resolved.citations)
+                            and not resolved.markers,
                         },
                     )
+                ai_response_content = resolved.content
+                citations = resolved.citations
             else:
                 ai_response_content = await self.llm_service.generate_response(
                     user_message_content, conversation_history

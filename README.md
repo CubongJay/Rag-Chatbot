@@ -181,18 +181,32 @@ messages without any (for example, small talk or "I don't know" answers).
 ```json
 {
   "assistant_message": {
-    "content": "It is a giant storm [1].",
+    "content": "It is a giant storm [1]. Its winds exceed 400 km/h [2].",
     "citations": [
       {
         "document_id": "...",
         "file_name": "solar_system.pdf",
         "page": 7,
-        "chunk_index": 12
+        "chunk_index": 12,
+        "snippet": "The Great Red Spot is a giant storm in Jupiter's atmosphere..."
+      },
+      {
+        "document_id": "...",
+        "file_name": "solar_system.pdf",
+        "page": 9,
+        "chunk_index": 15,
+        "snippet": "Winds inside the storm have been measured at over 400 km/h..."
       }
     ]
   }
 }
 ```
+
+Markers in `content` are numbered 1, 2, 3 in the order they first appear, and
+`citations` is in the same order, so marker `[n]` matches `citations[n - 1]`.
+The `snippet` is the start of the cited passage and is stored encrypted.
+Messages created before snippets were added have no `snippet`, and when the
+model cites nothing the sources are listed without markers in the text.
 
 `page` is `null` for `.txt` files. Documents are split into token-sized chunks
 (`CHUNK_SIZE_TOKENS`, `CHUNK_OVERLAP_TOKENS`) on paragraph and sentence

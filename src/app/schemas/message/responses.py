@@ -14,6 +14,7 @@ class CitationResponse(BaseModel):
     file_name: Optional[str] = None
     page: Optional[int] = None
     chunk_index: Optional[int] = None
+    snippet: Optional[str] = None
 
 
 class MessageResponse(BaseModel):
