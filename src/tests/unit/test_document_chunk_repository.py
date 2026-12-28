@@ -1,3 +1,4 @@
+import re
 from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
@@ -80,3 +81,41 @@ async def test_retrieval_joins_documents_and_returns_provenance():
     )
     assert chunks[0].metadata["file_name"] == "solar.pdf"
     assert chunks[0].metadata["page_number"] == 4
+
+
+async def _compiled_retrieval_sql():
+    result = Mock()
+    result.all.return_value = []
+    session = Mock()
+    session.execute = AsyncMock(return_value=result)
+    await DbDocumentChunkRepository(session).retrieve_similar_chunks(
+        uuid4(), [0.1] * 1536, "jupiter", k=3
+    )
+    stmt = session.execute.call_args.args[0]
+    return " ".join(str(stmt.compile(dialect=postgresql.dialect())).split())
+
+
+@pytest.mark.asyncio
+async def test_retrieval_filters_inactive_documents_in_both_candidate_sets():
+    sql = await _compiled_retrieval_sql()
+
+    dense, sparse = sql.split("sparse AS", 1)
+    assert "JOIN documents" in dense
+    assert "documents.is_active IS true" in dense
+    assert "JOIN documents" in sparse.split("SELECT document_chunks.id,")[0]
+    assert "documents.is_active IS true" in sparse.split("FROM dense")[0]
+
+
+@pytest.mark.asyncio
+async def test_retrieval_orders_candidates_before_limiting_them():
+    sql = await _compiled_retrieval_sql()
+
+    assert re.search(r"ORDER BY dense_rank LIMIT", sql)
+    assert re.search(r"ORDER BY sparse_rank LIMIT", sql)
+
+
+@pytest.mark.asyncio
+async def test_retrieval_breaks_score_ties_by_chunk_id():
+    sql = await _compiled_retrieval_sql()
+
+    assert re.search(r"DESC, document_chunks\.id LIMIT", sql)

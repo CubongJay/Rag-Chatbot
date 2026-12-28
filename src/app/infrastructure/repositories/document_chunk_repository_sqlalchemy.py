@@ -71,37 +71,53 @@ class DbDocumentChunkRepository(DocumentChunkRepository):
         k: int = 5,
     ) -> List[DocumentChunk]:
 
-        dense = (
-            select(
-                DocumentChunkModel.id.label("id"),
-                func.row_number()
-                .over(
-                    order_by=DocumentChunkModel.embedding.l2_distance(
-                        query_embedding
-                    )
+        # Inactive documents are filtered inside each CTE, before the
+        # k * 3 candidate cut, so they cannot use up candidate slots.
+        dense_rank = (
+            func.row_number()
+            .over(
+                order_by=DocumentChunkModel.embedding.l2_distance(
+                    query_embedding
                 )
-                .label("dense_rank"),
             )
-            .where(DocumentChunkModel.session_id == session_id)
+            .label("dense_rank")
+        )
+        dense = (
+            select(DocumentChunkModel.id.label("id"), dense_rank)
+            .join(
+                DocumentModel,
+                DocumentModel.id == DocumentChunkModel.document_id,
+            )
+            .where(
+                DocumentChunkModel.session_id == session_id,
+                DocumentModel.is_active.is_(True),
+            )
+            .order_by(dense_rank)
             .limit(k * 3)
             .cte("dense")
         )
         ts_query = func.websearch_to_tsquery("english", query_text)
+        sparse_rank = (
+            func.row_number()
+            .over(
+                order_by=func.ts_rank_cd(
+                    DocumentChunkModel.search_vector, ts_query
+                ).desc()
+            )
+            .label("sparse_rank")
+        )
         sparse = (
-            select(
-                DocumentChunkModel.id.label("id"),
-                func.row_number()
-                .over(
-                    order_by=func.ts_rank_cd(
-                        DocumentChunkModel.search_vector, ts_query
-                    ).desc()
-                )
-                .label("sparse_rank"),
+            select(DocumentChunkModel.id.label("id"), sparse_rank)
+            .join(
+                DocumentModel,
+                DocumentModel.id == DocumentChunkModel.document_id,
             )
             .where(
                 DocumentChunkModel.session_id == session_id,
+                DocumentModel.is_active.is_(True),
                 DocumentChunkModel.search_vector.op("@@")(ts_query),
             )
+            .order_by(sparse_rank)
             .limit(k * 3)
             .cte("sparse")
         )
@@ -122,7 +138,7 @@ class DbDocumentChunkRepository(DocumentChunkRepository):
                 DocumentModel,
                 DocumentModel.id == DocumentChunkModel.document_id,
             )
-            .order_by(rrf_score.desc())
+            .order_by(rrf_score.desc(), DocumentChunkModel.id)
             .limit(k)
         )
         result = await self.db_session.execute(stmt)
