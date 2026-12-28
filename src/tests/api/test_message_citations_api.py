@@ -40,6 +40,13 @@ CITATION = {
     "file_name": "solar.pdf",
     "page": 7,
     "chunk_index": 12,
+    "snippet": "In proof-of-work, miners compete to solve…",
+}
+LEGACY_CITATION = {
+    "document_id": str(uuid4()),
+    "file_name": "old.pdf",
+    "page": None,
+    "chunk_index": 3,
 }
 
 
@@ -131,3 +138,21 @@ def test_single_message_returns_citations(client):
 
     assert response.status_code == 200
     assert response.json()["citations"] == [CITATION]
+
+
+def test_legacy_citation_without_a_snippet_returns_null_snippet(client):
+    session_id = uuid4()
+    message = _message(session_id, MessageType.ASSISTANT, [LEGACY_CITATION])
+    with patch(
+        "app.usecases.get_message.GetMessageUseCase.execute_by_id",
+        new=AsyncMock(return_value=message),
+    ):
+        response = client.get(
+            f"/sessions/{session_id}/messages/{message.id}/",
+            headers=HEADERS,
+        )
+
+    assert response.status_code == 200
+    assert response.json()["citations"] == [
+        {**LEGACY_CITATION, "snippet": None}
+    ]
