@@ -26,7 +26,7 @@ class DbMessageRepository(MessageRepository):
             content=encrypted_content,
             message_type=message.message_type.value,
             timestamp=message.timestamp,
-            citations=message.citations,
+            citations=self._encrypt_citations(message.citations),
         )
 
         self.db_session.add(db_message)
@@ -95,6 +95,30 @@ class DbMessageRepository(MessageRepository):
         )
         return len(result.scalars().all())
 
+    def _encrypt_citations(
+        self, citations: Optional[List[dict]]
+    ) -> Optional[List[dict]]:
+        """Encrypt each citation's snippet, the only field holding text."""
+        return self._map_snippets(citations, self.encryption_service.encrypt)
+
+    def _decrypt_citations(
+        self, citations: Optional[List[dict]]
+    ) -> Optional[List[dict]]:
+        return self._map_snippets(citations, self.encryption_service.decrypt)
+
+    @staticmethod
+    def _map_snippets(citations, transform) -> Optional[List[dict]]:
+        if citations is None:
+            return None
+        return [
+            (
+                {**citation, "snippet": transform(citation["snippet"])}
+                if citation.get("snippet")
+                else citation
+            )
+            for citation in citations
+        ]
+
     def _to_domain_entity(self, db_message: MessageModel) -> Message:
         """Convert database model to domain entity."""
         decrypted_content = self.encryption_service.decrypt(db_message.content)
@@ -105,7 +129,7 @@ class DbMessageRepository(MessageRepository):
             id=db_message.id,
             message_type=MessageType(db_message.message_type),
             timestamp=db_message.timestamp,
-            citations=db_message.citations,
+            citations=self._decrypt_citations(db_message.citations),
             created_at=db_message.created_at,
             updated_at=db_message.updated_at,
         )
