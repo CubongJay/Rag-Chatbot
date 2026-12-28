@@ -15,6 +15,7 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    true,
 )
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import relationship
@@ -81,6 +82,13 @@ class Document(Base):
     )
     error_message = Column(String(1000), nullable=True)
     chunk_count = Column(Integer, default=0)
+    file_hash = Column(String(64), nullable=True)
+    is_active = Column(Boolean, nullable=False, server_default=true())
+    replaces_document_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("documents.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
