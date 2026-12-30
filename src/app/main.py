@@ -9,6 +9,7 @@ from app.api.v1 import context, messages, sessions
 from app.config.database import get_database_engine
 from app.config.logger import get_logger
 from app.config.settings import get_settings
+from app.infrastructure.storage.azure_blob_storage import close_file_storage
 from app.middleware.error_handler import global_exception_handler
 from app.middleware.rate_limiter import RateLimiter
 from app.security.auth import verify_api_key
@@ -21,6 +22,7 @@ app_logger = get_logger("RAG-Chatbot")
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     yield
+    await close_file_storage()
     await get_database_engine().dispose()
 
 

@@ -213,6 +213,19 @@ model cites nothing the sources are listed without markers in the text.
 boundaries, page by page, and the top `RETRIEVAL_TOP_K` chunks are used as
 context.
 
+## Document storage
+
+The original of each uploaded document is kept in an Azure Blob Storage
+container under `documents/{session_id}/{document_id}.<ext>`, so it can be
+re-processed later without uploading it again. Set `AZURE_STORAGE_ACCOUNT_URL`
+and `AZURE_STORAGE_CONTAINER` to turn it on; in Azure the app signs in with its
+managed identity (no keys), and locally with your `az login`.
+
+- If storage is configured and saving the original fails, the upload fails
+  with a 502.
+- If it is not configured (for example in local development), uploads still
+  work and the original is not kept.
+
 ## Design Decisions
 
 | Decision | Rationale |

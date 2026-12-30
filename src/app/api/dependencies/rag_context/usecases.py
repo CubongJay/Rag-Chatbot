@@ -31,6 +31,7 @@ from app.infrastructure.db.session import get_async_db
 from app.infrastructure.repositories.document_repository_sqlalchemy import (
     DbDocumentRepository,
 )
+from app.infrastructure.storage.azure_blob_storage import get_file_storage
 from app.usecases.get_document_status import GetDocumentStatusUseCase
 from app.usecases.upload_document import UploadDocumentUseCase
 
@@ -40,7 +41,7 @@ async def upload_document_usecase(
 ) -> UploadDocumentUseCase:
     """Dependency provider for UploadDocumentUseCase."""
     document_repo = DbDocumentRepository(db)
-    return UploadDocumentUseCase(document_repo)
+    return UploadDocumentUseCase(document_repo, get_file_storage())
 
 
 async def get_document_status_usecase(
