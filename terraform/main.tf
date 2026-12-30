@@ -57,6 +57,21 @@ resource "azurerm_cognitive_account_project" "main_foundry_project" {
 
 
 }
+
+resource "azurerm_storage_account" "main_storage_account" {
+  name                     = var.storage_account_name
+  resource_group_name      = azurerm_resource_group.main_rg.name
+  location                 = azurerm_resource_group.main_rg.location
+  account_tier             = "Standard"
+  account_replication_type = "LRS"
+
+}
+resource "azurerm_storage_container" "documents_storage" {
+  name                  = "documents-storage"
+  storage_account_id    = azurerm_storage_account.main_storage_account.id
+  container_access_type = "private"
+
+}
 resource "azurerm_container_app_environment" "main_container_env" {
   name                = var.container_environment_name
   resource_group_name = azurerm_resource_group.main_rg.name
@@ -147,6 +162,14 @@ resource "azurerm_container_app" "main_container_app" {
         name        = "AZURE_INFERENCE_CREDENTIAL"
         secret_name = "azure-inference-credential"
       }
+      env {
+        name  = "AZURE_STORAGE_ACCOUNT_URL"
+        value = azurerm_storage_account.main_storage_account.primary_blob_endpoint
+      }
+      env {
+        name  = "AZURE_STORAGE_CONTAINER"
+        value = azurerm_storage_container.documents_storage.name
+      }
     }
   }
 
@@ -161,4 +184,8 @@ resource "azurerm_container_app" "main_container_app" {
   }
 }
 
-
+resource "azurerm_role_assignment" "app_blob_access" {
+  scope                = azurerm_storage_container.documents_storage.id
+  role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = azurerm_container_app.main_container_app.identity[0].principal_id
+}
