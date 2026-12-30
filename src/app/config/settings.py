@@ -50,8 +50,12 @@ class Settings(BaseSettings):
         default=60, json_schema_extra={"env": "RATE_LIMIT_WINDOW"}
     )
 
-    max_pdf_upload_mb: int = 10
-    max_txt_upload_mb: int = 2
+    max_pdf_upload_mb: int = Field(
+        default=10, json_schema_extra={"env": "MAX_PDF_UPLOAD_MB"}
+    )
+    max_txt_upload_mb: int = Field(
+        default=2, json_schema_extra={"env": "MAX_TXT_UPLOAD_MB"}
+    )
 
     openai_api_key: Optional[str] = Field(
         default=None, json_schema_extra={"env": "OPENAI_API_KEY"}
@@ -73,9 +77,22 @@ class Settings(BaseSettings):
         ..., json_schema_extra={"env": "AZURE_INFERENCE_CREDENTIAL"}
     )
 
-    chunk_size_tokens: int = 400
-    chunk_overlap_tokens: int = 60
-    retrieval_top_k: int = 5
+    azure_storage_account_url: Optional[str] = Field(
+        default=None, json_schema_extra={"env": "AZURE_STORAGE_ACCOUNT_URL"}
+    )
+    azure_storage_container: Optional[str] = Field(
+        default=None, json_schema_extra={"env": "AZURE_STORAGE_CONTAINER"}
+    )
+
+    chunk_size_tokens: int = Field(
+        default=400, json_schema_extra={"env": "CHUNK_SIZE_TOKENS"}
+    )
+    chunk_overlap_tokens: int = Field(
+        default=60, json_schema_extra={"env": "CHUNK_OVERLAP_TOKENS"}
+    )
+    retrieval_top_k: int = Field(
+        default=5, json_schema_extra={"env": "RETRIEVAL_TOP_K"}
+    )
 
     @model_validator(mode="after")
     def _check_chunk_overlap(self):
