@@ -50,3 +50,8 @@ variable "container_app_name" {
   type        = string
   default     = "rag-backend-app"
 }
+
+variable "storage_account_name" {
+  type    = string
+  default = "ragdocstorage2026"
+}
