@@ -73,6 +73,13 @@ class Settings(BaseSettings):
         ..., json_schema_extra={"env": "AZURE_INFERENCE_CREDENTIAL"}
     )
 
+    azure_storage_account_url: Optional[str] = Field(
+        default=None, json_schema_extra={"env": "AZURE_STORAGE_ACCOUNT_URL"}
+    )
+    azure_storage_container: Optional[str] = Field(
+        default=None, json_schema_extra={"env": "AZURE_STORAGE_CONTAINER"}
+    )
+
     chunk_size_tokens: int = 400
     chunk_overlap_tokens: int = 60
     retrieval_top_k: int = 5
